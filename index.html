@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Humidity Monitor</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; padding: 20px; background-color: #f4f4f9; }
+        .card { background: white; padding: 20px; margin: 20px auto; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 90%; max-width: 400px; }
+        h1 { color: #333; font-size: 24px; }
+        .data { font-size: 30px; font-weight: bold; color: #007bff; margin-top: 10px; }
+        ul { list-style-type: none; padding: 0; }
+        li { background: #fff; border-bottom: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; }
+        #historyList li:first-child { background-color: #e3f2fd; }
+    </style>
+</head>
+<body>
+
+    <h1>🌡️ Home Humidity Monitor</h1>
+    
+    <div class="card">
+        <div>Current Humidity</div>
+        <div id="humidity" class="data">Loading...</div>
+    </div>
+
+    <div class="card">
+        <div>Current Temperature</div>
+        <div id="temperature" class="data">Loading...</div>
+    </div>
+
+    <div class="card">
+        <h3>History (Last 5 Readings)</h3>
+        <ul id="historyList"></ul>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getDatabase, ref, onValue, query, limitToLast, orderByKey } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        // ඔබ ලබා දුන Config එක
+        const firebaseConfig = {
+            apiKey: "AIzaSyCEN87Olct947CchOOF_xH4H1YCTVH5Xgw",
+            authDomain: "eps-1-8f4e6.firebaseapp.com",
+            databaseURL: "https://eps-1-8f4e6-default-rtdb.firebaseio.com",
+            projectId: "eps-1-8f4e6",
+            storageBucket: "eps-1-8f4e6.firebasestorage.app",
+            messagingSenderId: "499544277216",
+            appId: "1:499544277216:web:733e560e5cf87aeb41d085",
+            measurementId: "G-J3N97RJB6C"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // දතුවල ලබා ගැනීම
+        const humidityRef = ref(db, '/sensors/humidity1');
+        const tempRef = ref(db, '/sensors/temp1');
+        
+        // ඉතිහාසය (History) - පසුගිය දතුව 5
+        const historyRef = query(ref(db, '/sensors/humidity1'), limitToLast(5), orderByKey());
+
+        // Current Humidity
+        onValue(humidityRef, (snapshot) => {
+            const data = snapshot.val();
+            document.getElementById('humidity').innerText = data ? data.toFixed(1) + " %" : "N/A";
+        });
+
+        // Current Temperature
+        onValue(tempRef, (snapshot) => {
+            const data = snapshot.val();
+            document.getElementById('temperature').innerText = data ? data.toFixed(1) + " °C" : "N/A";
+        });
+
+        // History List එක Update කිරීම
+        onValue(historyRef, (snapshot) => {
+            const list = document.getElementById('historyList');
+            list.innerHTML = ""; // පැරණි ලිසට් එක මකනවා
+            const historyData = snapshot.val();
+            
+            if(historyData) {
+                // Object එක Array එකක බවට පත් කරනවා (Reverse කිරීමට)
+                const keys = Object.keys(historyData).reverse();
+                
+                keys.forEach(key => {
+                    const li = document.createElement('li');
+                    const time = new Date(parseInt(key)).toLocaleString();
+                    li.innerText = `Time: ${time} - Humidity: ${historyData[key].toFixed(1)}%`;
+                    list.appendChild(li);
+                });
+            } else {
+                list.innerHTML = "<li>No history yet...</li>";
+            }
+        });
+    </script>
+</body>
+</html>
